@@ -29,4 +29,7 @@ conn.request("POST", "/api/init", "{}", headers)
 state = json.load(conn.getresponse())
 assert state["session"]["role"] == "admin" and state["graph"]["maps"]
 assert state["version"] == os.environ["TEST_VERSION"]
+conn.request("POST", "/api/databaseSize", "{}", headers)
+sizes = json.load(conn.getresponse())
+assert sizes["total"] > 0 and sizes["total"] == sum(sizes["atlas.db" + suffix] for suffix in ("", "-wal", "-shm"))
 print("HTTPS, admin login and initial graph OK", state["version"])

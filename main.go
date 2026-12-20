@@ -91,6 +91,26 @@ func must(e error) {
 
 var dataDir string
 
+func databaseSize(dir string) (M, error) {
+	sizes := M{}
+	var total int64
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		name := "atlas.db" + suffix
+		info, err := os.Stat(dir + "/" + name)
+		if suffix != "" && os.IsNotExist(err) {
+			sizes[name] = int64(0)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		sizes[name] = info.Size()
+		total += info.Size()
+	}
+	sizes["total"] = total
+	return sizes, nil
+}
+
 func initDB(path string) {
 	dataDir = path
 	var e error
@@ -292,7 +312,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 				profiles = append(profiles, publicProfile(k, obj(v)))
 			}
 		}
-		respond(w, M{"session": s, "graph": g, "runtime": snapshot(), "profiles": profiles, "version": "1.6.19"})
+		respond(w, M{"session": s, "graph": g, "runtime": snapshot(), "profiles": profiles, "version": "1.6.20"})
 	case "daily":
 		respond(w, dayReport(get("graph"), int(n(x["index"])), int(n(x["days"])), now()))
 	case "events":
@@ -435,6 +455,13 @@ func api(w http.ResponseWriter, r *http.Request) {
 			respond(w, notify("LinkAtlas 通知测试"))
 		case "wol":
 			respond(w, wake(str(x["mac"])))
+		case "databaseSize":
+			sizes, err := databaseSize(dataDir)
+			if err != nil {
+				denied(w, "无法读取数据库大小", 500)
+				return
+			}
+			respond(w, sizes)
 		case "backup":
 			backup(w)
 		default:

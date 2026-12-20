@@ -6,9 +6,19 @@
 
 默认使用镜像 `ghcr.io/miwyf/linkatlas:latest`，支持 Linux x86-64 和 ARM64。Go 服务内嵌前端和 SQLite，无需安装 Node.js、Go 或外部数据库。使用宿主机网络，请选择一台能访问待监控设备的 Linux 主机，确认 HTTPS 端口 `18443` 空闲。仅向可信管理网络开放。
 
-### 1Panel
+### 准备数据目录
 
-**已有部署先确认数据位置。** 新安装默认使用 Docker 命名卷。已有 `./data/atlas.db` 的实例请在原编排目录中设置 `ATLAS_DATA=./data`，或填写原数据目录的绝对路径。保留原编排名，沿用已有账号，跳过初始密码设置。
+所有模板均将编排目录下的 `./data` 挂载到容器的 `/data`，数据库、密钥和证书保存在同一目录。
+
+**首次安装** 在宿主机进入编排文件所在目录，执行以下命令。1Panel 用户请先确认编排的实际保存目录，在启动容器前创建子目录并授权。
+
+```sh
+sudo install -d -m 700 -o 65532 -g 65532 ./data
+```
+
+**已有部署** 先核对原容器的 `/data` 挂载。原来使用 `./data` 的实例在原目录升级即可，删除旧模板的 `ATLAS_DATA` 变量，沿用已有账号。使用其他路径或 Docker 命名卷的实例，请先停机并完整备份，将原数据复制到空的 `./data`，保留文件权限和所有者，确认 `atlas.db`、`key`、`cert.pem`、`key.pem` 齐全后再启动。验证登录和拓扑数据后再处理旧卷。
+
+### 1Panel
 
 1. 打开 **容器 → 编排 → 创建编排**，名称填 `linkatlas`，选择编辑 Compose 内容。
 2. 粘贴以下 YAML。在编排的环境变量中填写下方两个变量。若面板没有环境变量输入框，可直接把 `LISTEN` 的整个值改为 `"服务器内网地址:18443"`，把 `ATLAS_ADMIN_PASSWORD` 的整个值替换为随机密码。请勿保留占位文字。
@@ -25,7 +35,7 @@ services:
       ATLAS_ADMIN_PASSWORD: "${ATLAS_ADMIN_PASSWORD:-}"
       TZ: Asia/Shanghai
     volumes:
-      - "${ATLAS_DATA:-linkatlas-data}:/data"
+      - ./data:/data
     read_only: true
     cap_drop: [ALL]
     security_opt:
@@ -36,9 +46,6 @@ services:
       options:
         max-size: "5m"
         max-file: "3"
-
-volumes:
-  linkatlas-data:
 ```
 
 **首次启动的环境变量**（命令行部署时写入同目录的 `.env`）
@@ -50,13 +57,13 @@ ATLAS_ADMIN_PASSWORD=CHANGE_ME_FIRST
 
 - `ATLAS_BIND` 填宿主机已有的私网地址，不带协议和端口。host 模式无需添加 `ports`。需要改端口时同时修改 `LISTEN` 末尾的端口和访问网址。
 - 用全新随机密码替换 `CHANGE_ME_FIRST`，长度为 12 至 72 字节，可用 `openssl rand -hex 24` 生成。模板占位值无法登录。不要将密码、编排环境文件或数据卷分享给别人。
-- 容器以 UID/GID `65532:65532` 运行。默认命名卷自动初始化；如改为绑定目录，先确保目录可由该用户写入。ICMP 探测需要宿主机允许该组使用非特权 ping。
+- 容器以 UID/GID `65532:65532` 运行。请确认该用户能读写编排目录下的 `data`。ICMP 探测需要宿主机允许该组使用非特权 ping。
 
 ### Docker Compose 命令行
 
 新安装时将 [compose.latest.yaml](https://raw.githubusercontent.com/miwyf/linkatlas/main/compose.latest.yaml) 下载到独立目录，保存为 `compose.yaml`，并在同目录创建上面的 `.env`。首次登录并修改密码后，从 `.env` 删除 `ATLAS_ADMIN_PASSWORD`，再执行一次 `docker compose up -d`。
 
-如需把数据保存在编排目录下，先执行 `sudo install -d -m 700 -o 65532 -g 65532 ./data`，并在 `.env` 增加 `ATLAS_DATA=./data`。已有目录只需确认权限和路径。官方镜像已内置 CA 证书和时区数据。
+启动前按上文准备 `./data`。官方镜像已内置 CA 证书和时区数据。
 
 在编排目录执行以下命令。
 
@@ -70,9 +77,11 @@ docker compose logs --tail=30
 
 ### 离线部署、升级和备份
 
+从 1.6.20 起，管理员在「系统设置 → 数据库」可查看主库、写入日志和共享内存文件的大小及合计，每 30 秒刷新。合计不含备份文件。
+
 以下在线命令按文件名 `compose.yaml` 编写。若继续使用原文件名，请在 `docker compose` 后加 `-f compose.latest.yaml`。镜像部署无需 `active`、`backups/` 或部署脚本。Compose 不会自动备份数据库。
 
-- 无法访问 GHCR 时，从 [GitHub Releases](https://github.com/miwyf/linkatlas/releases/tag/v1.6.19) 下载同一版本的 `compose.image.yaml`、对应架构的镜像归档和 `SHA256SUMS`。用 `sha256sum --ignore-missing -c SHA256SUMS` 核对，然后执行 `docker load -i linkatlas-1.6.19-linux-amd64.tar.gz`（ARM64 改为 `arm64`）。该版本离线模板默认使用命名卷，已有绑定目录时请将挂载行改成原路径（如 `./data:/data`）。在 1Panel 使用本地镜像，关闭强制拉取；命令行使用 `docker compose -f compose.image.yaml up -d --pull never`。
+- 无法访问 GHCR 时，从 [GitHub Releases](https://github.com/miwyf/linkatlas/releases/latest) 下载同一版本的 `compose.image.yaml`、对应架构的镜像归档和 `SHA256SUMS`。用 `sha256sum --ignore-missing -c SHA256SUMS` 核对，然后执行 `docker load -i linkatlas-1.6.20-linux-amd64.tar.gz`（按下载版本替换版本号，ARM64 改为 `arm64`）。请使用 1.6.20 及以上版本的模板并先准备 `./data`。在 1Panel 使用本地镜像，关闭强制拉取；命令行使用 `docker compose -f compose.image.yaml up -d --pull never`。
 - 数据卷 `/data` 包含数据库、凭据加密密钥及证书。升级前停止容器并完整备份数据卷，保留原编排名。**不要执行 `down -v`**。已有脚本版用户应沿用原来的数据目录挂载，避免启动空库或两个实例共写数据库。
 - **在线升级** 使用 `latest` 时无需改版本号。备份后，在 1Panel 拉取最新镜像并重新部署编排，或依次执行 `docker compose pull` 和 `docker compose up -d`。仅重启容器不会拉取新镜像。
 - 自签名证书有效期一年。正式部署可停机后将受信任的证书和私钥写入卷内 `cert.pem` 和 `key.pem`，保留读取权限。仅在两者均不存在时自动生成。不要混淆 TLS 私钥和数据库凭据密钥 `key`。

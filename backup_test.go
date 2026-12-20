@@ -7,6 +7,25 @@ import (
 	"testing"
 )
 
+func TestDatabaseSize(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := databaseSize(dir); err == nil {
+		t.Fatal("missing database")
+	}
+	must(os.WriteFile(dir+"/atlas.db", make([]byte, 4096), 0600))
+	must(os.WriteFile(dir+"/snapshot.db", make([]byte, 999), 0600))
+	sizes, err := databaseSize(dir)
+	if err != nil || sizes["total"] != int64(4096) || sizes["atlas.db-wal"] != int64(0) {
+		t.Fatal(sizes, err)
+	}
+	must(os.WriteFile(dir+"/atlas.db-wal", make([]byte, 512), 0600))
+	must(os.WriteFile(dir+"/atlas.db-shm", make([]byte, 128), 0600))
+	sizes, err = databaseSize(dir)
+	if err != nil || sizes["total"] != int64(4736) || sizes["atlas.db-shm"] != int64(128) {
+		t.Fatal(sizes, err)
+	}
+}
+
 func TestBackupAndDiscovery(t *testing.T) {
 	dir := t.TempDir()
 	must(os.WriteFile(dir+"/initial", []byte("private-test-pass"), 0600))

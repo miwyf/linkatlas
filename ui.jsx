@@ -5621,7 +5621,7 @@ function Account() {
           退出登录
         </button>
       </div>
-      <p>LinkAtlas 1.6.19　·　{offline ? "实时连接中断" : "实时连接正常"}</p>
+      <p>LinkAtlas 1.6.20　·　{offline ? "实时连接中断" : "实时连接正常"}</p>
     </>
   );
 }
@@ -5903,6 +5903,44 @@ function ApiKeys() {
     </div>
   );
 }
+function databaseBytes(bytes) {
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let i = 0;
+  while (bytes >= 1024 && i < units.length - 1) {
+    bytes /= 1024;
+    i++;
+  }
+  return bytes.toFixed(i ? 2 : 0) + " " + units[i];
+}
+
+function DatabaseSize() {
+  const [size, setSize] = use(null);
+  useEffect(() => {
+    let closed = false, timer;
+    async function refresh() {
+      const result = await api("databaseSize").catch(() => false);
+      if (closed) return;
+      setSize(result);
+      timer = setTimeout(refresh, 30000);
+    }
+    refresh();
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <section aria-label="数据库大小">
+      <h3>数据库大小　{size ? databaseBytes(size.total) : size === null ? "读取中…" : "读取失败"}</h3>
+      {size && (
+        <p>
+          主库 {databaseBytes(size["atlas.db"])}　写入日志 {databaseBytes(size["atlas.db-wal"])}　共享内存 {databaseBytes(size["atlas.db-shm"])}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Settings({ initial = "采集策略" }) {
   const [tab, select] = use(initial);
   return (
@@ -5969,6 +6007,7 @@ function Settings({ initial = "采集策略" }) {
       {tab === "开放 API" && <ApiKeys />}
       {tab === "数据库" && (
         <>
+          <DatabaseSize />
           <h3>历史数据</h3>
           <SettingForm name="retention" label="历史保留天数" />
           <h3>数据库备份</h3>

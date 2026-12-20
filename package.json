@@ -1,6 +1,6 @@
 {
   "name": "linkatlas",
-  "version": "1.6.19",
+  "version": "1.6.20",
   "description": "LinkAtlas LAN topology and telemetry",
   "scripts": {
     "test": "go test ./...",

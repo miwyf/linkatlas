@@ -46,7 +46,8 @@ jobs:
           export TEST_VERSION="$VERSION" TEST_PASSWORD="$(openssl rand -hex 24)" ATLAS_BIND=127.0.0.1
           export ATLAS_ADMIN_PASSWORD="$TEST_PASSWORD"
           docker build --build-arg REVISION="$GITHUB_SHA" --build-arg VERSION="$VERSION" -t "ghcr.io/miwyf/linkatlas:$VERSION" image
-          trap 'docker compose -f compose.image.yaml down -v' EXIT
+          sudo install -d -m 700 -o 65532 -g 65532 ./data
+          trap 'docker compose -f compose.image.yaml down' EXIT
           docker compose -f compose.image.yaml up -d --pull never
           python3 packaging/smoke.py
           unset ATLAS_ADMIN_PASSWORD

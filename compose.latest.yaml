@@ -7,7 +7,7 @@ services:
       ATLAS_ADMIN_PASSWORD: "${ATLAS_ADMIN_PASSWORD:-}"
       TZ: Asia/Shanghai
     volumes:
-      - "${ATLAS_DATA:-linkatlas-data}:/data"
+      - ./data:/data
     read_only: true
     cap_drop: [ALL]
     security_opt:
@@ -18,6 +18,3 @@ services:
       options:
         max-size: "5m"
         max-file: "3"
-
-volumes:
-  linkatlas-data:
