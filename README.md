@@ -4,7 +4,7 @@
 
 ## Docker 镜像部署（推荐 1Panel 编排）
 
-镜像 `ghcr.io/miwyf/linkatlas:1.6.19`，支持 Linux x86-64 和 ARM64。Go 服务内嵌前端和 SQLite，无需安装 Node.js、Go 或外部数据库。使用宿主机网络，请选择一台能访问待监控设备的 Linux 主机，确认 HTTPS 端口 `18443` 空闲。仅向可信管理网络开放。
+默认使用镜像 `ghcr.io/miwyf/linkatlas:latest`，支持 Linux x86-64 和 ARM64。Go 服务内嵌前端和 SQLite，无需安装 Node.js、Go 或外部数据库。使用宿主机网络，请选择一台能访问待监控设备的 Linux 主机，确认 HTTPS 端口 `18443` 空闲。仅向可信管理网络开放。
 
 ### 1Panel
 
@@ -16,7 +16,7 @@
 ```yaml
 services:
   linkatlas:
-    image: ghcr.io/miwyf/linkatlas:1.6.19
+    image: ghcr.io/miwyf/linkatlas:latest
     network_mode: host
     environment:
       LISTEN: "${ATLAS_BIND:?Set ATLAS_BIND to the server LAN address}:18443"
@@ -52,20 +52,21 @@ ATLAS_ADMIN_PASSWORD=CHANGE_ME_FIRST
 
 ### Docker Compose 命令行
 
-下载 [compose.image.yaml](https://github.com/miwyf/linkatlas/releases/download/v1.6.19/compose.image.yaml) 到独立目录，创建上面的 `.env` 并填好实际值，再执行：
+下载 [compose.latest.yaml](https://raw.githubusercontent.com/miwyf/linkatlas/main/compose.latest.yaml) 到独立目录，创建上面的 `.env` 并填好实际值，再执行：
 
 ```sh
 chmod 600 .env
-docker compose -f compose.image.yaml config -q
-docker compose -f compose.image.yaml pull
-docker compose -f compose.image.yaml up -d
-docker compose -f compose.image.yaml logs --tail=30
+docker compose -f compose.latest.yaml config -q
+docker compose -f compose.latest.yaml pull
+docker compose -f compose.latest.yaml up -d
+docker compose -f compose.latest.yaml logs --tail=30
 ```
 
 ### 离线部署、升级和备份
 
-- 无法访问 GHCR 时，从 [GitHub Releases](https://github.com/miwyf/linkatlas/releases/tag/v1.6.19) 下载对应架构的镜像归档和 `SHA256SUMS`。用 `sha256sum --ignore-missing -c SHA256SUMS` 核对，然后执行 `docker load -i linkatlas-1.6.19-linux-amd64.tar.gz`（ARM64 改为 `arm64`）。在 1Panel 使用本地镜像，关闭强制拉取；命令行使用 `docker compose -f compose.image.yaml up -d --pull never`。
-- 数据卷 `/data` 包含数据库、凭据加密密钥及证书。升级前停止容器并完整备份数据卷，保留原编排名。**不要执行 `down -v`**。修改镜像版本后重新拉取并部署。已有脚本版用户应沿用原来的数据目录挂载，避免启动空库或两个实例共写数据库。
+- 无法访问 GHCR 时，从 [GitHub Releases](https://github.com/miwyf/linkatlas/releases/tag/v1.6.19) 下载同一版本的 `compose.image.yaml`、对应架构的镜像归档和 `SHA256SUMS`。用 `sha256sum --ignore-missing -c SHA256SUMS` 核对，然后执行 `docker load -i linkatlas-1.6.19-linux-amd64.tar.gz`（ARM64 改为 `arm64`）。在 1Panel 使用本地镜像，关闭强制拉取；命令行使用 `docker compose -f compose.image.yaml up -d --pull never`。
+- 数据卷 `/data` 包含数据库、凭据加密密钥及证书。升级前停止容器并完整备份数据卷，保留原编排名。**不要执行 `down -v`**。已有脚本版用户应沿用原来的数据目录挂载，避免启动空库或两个实例共写数据库。
+- **在线升级** 使用 `latest` 时无需改版本号。备份后，在 1Panel 拉取最新镜像并重新部署编排，或依次执行 `docker compose -f compose.latest.yaml pull` 和 `docker compose -f compose.latest.yaml up -d`。仅重启容器不会拉取新镜像。
 - 自签名证书有效期一年。正式部署可停机后将受信任的证书和私钥写入卷内 `cert.pem` 和 `key.pem`，保留读取权限。仅在两者均不存在时自动生成。不要混淆 TLS 私钥和数据库凭据密钥 `key`。
 - 健康检查路径为 `/health`。无法访问时检查端口占用、内网地址、主机防火墙及编排日志。
 
@@ -106,7 +107,7 @@ tar czf atlas.tgz Dockerfile compose.yaml .dockerignore deploy.sh restore.sh upd
 
 ## 开放 API 与 AI 接入
 
-管理员在「系统设置 → 开放 API」创建独立密钥，选择额外权限，下载 [Agent Skill](skills/linkatlas/SKILL.md) 或复制 OpenAPI 导入地址。密钥默认只读，只显示一次，手动撤销后失效。参见 [API 与自动安装说明](docs/open-api.md)。本节对应当前源码，旧版镜像 1.6.19 尚未包含此功能。
+管理员在「系统设置 → 开放 API」创建独立密钥，选择额外权限，下载 [Agent Skill](skills/linkatlas/SKILL.md) 或复制 OpenAPI 导入地址。密钥默认只读，只显示一次，手动撤销后失效。参见 [API 与自动安装说明](docs/open-api.md)。从 1.6.19 起，发布镜像已包含开放 API 和 AI Skill。
 
 ## 主机主动上报
 
