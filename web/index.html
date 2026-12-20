@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinkAtlas · 网络拓扑</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="wrap" hidden>
+      <header>
+        <em>◈ LINK<span>ATLAS</span></em>
+        <nav id="nav" aria-label="网络管理"></nav>
+        <span class="grow"></span>
+        <div id="stats"></div>
+        <nav id="preferences" aria-label="偏好与管理"></nav>
+      </header>
+      <div id="view">
+        <div class="ambience" aria-hidden="true"><span></span></div>
+        <div id="tools"></div>
+        <main id="stage">
+          <svg id="canvas" width="1440" height="754"></svg>
+          <div id="nodes"></div>
+        </main>
+        <div id="empty" hidden>
+          <strong>从第一台设备开始</strong><br /><button id="addFirst">
+            ＋ 添加设备
+          </button>
+        </div>
+      </div>
+      <footer>
+        <span class="link fiber"><svg aria-hidden="true" width="23" height="10"><path class="trace" d="M1 5H22"/></svg> 光纤</span>
+        <span class="link copper"><svg aria-hidden="true" width="23" height="10"><path class="trace" d="M1 5H22"/></svg> 网线</span>
+        <span class="link wifi"><svg aria-hidden="true" width="23" height="10"><path class="trace" d="M1 5H22"/></svg> 无线</span>
+        <span class="link vpn"><svg aria-hidden="true" width="23" height="10"><path class="trace" d="M1 5H22"/></svg> VPN</span>
+        <span class="link unknown"><svg aria-hidden="true" width="23" height="10"><path class="trace" d="M1 5H22"/></svg> 未知</span>
+        <span><i></i> 在线</span
+        ><span><i style="--c: #f58a19"></i> 异常</span
+        ><span><i style="--c: #ff525f"></i> 离线</span>
+        <span class="motionKey" title="以下级设备为准，蓝色向下级传输，紫色向上级传输。两方向按各自实测速率调速。">
+          <span>接收</span><span>发送</span><span>仅在线</span>
+        </span>
+        <span id="status"></span>
+        <div
+          id="controls"
+          title="滚轮缩放 · 拖动空白处平移 · 双击空白处适应屏幕"
+        >
+          <button id="motion"></button
+          ><button id="size" title="切换紧凑或标准卡片"></button
+          ><button id="minus" class="step" aria-label="缩小">−</button
+          ><output id="percent"></output
+          ><button id="plus" class="step" aria-label="放大">＋</button
+          ><button id="fit" title="双击空白处也可适应屏幕">适应屏幕</button>
+        </div>
+      </footer>
+    </div>
+    <div id="root"></div>
+    <div id="toast" hidden></div>
+    <div id="rubber" hidden></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

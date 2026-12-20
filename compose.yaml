@@ -1,0 +1,21 @@
+services:
+  linkatlas:
+    image: linkatlas:${VERSION:-local}
+    build: .
+    network_mode: host
+    environment:
+      LISTEN: "${ATLAS_BIND:?set a LAN address}:18443"
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/data
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    mem_limit: 512m
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 5m
+        max-file: '3'

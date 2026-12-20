@@ -1,0 +1,8 @@
+node_modules/
+web/app.js
+data/
+.env
+linkatlas
+*.db*
+*.pem
+*.exe

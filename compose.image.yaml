@@ -1,0 +1,23 @@
+services:
+  linkatlas:
+    image: ghcr.io/miwyf/linkatlas:1.6.18
+    network_mode: host
+    environment:
+      LISTEN: "${ATLAS_BIND:?Set ATLAS_BIND to the server LAN address}:18443"
+      ATLAS_ADMIN_PASSWORD: "${ATLAS_ADMIN_PASSWORD:-}"
+      TZ: Asia/Shanghai
+    volumes:
+      - linkatlas-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  linkatlas-data:
