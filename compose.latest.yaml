@@ -7,7 +7,7 @@ services:
       ATLAS_ADMIN_PASSWORD: "${ATLAS_ADMIN_PASSWORD:-}"
       TZ: Asia/Shanghai
     volumes:
-      - linkatlas-data:/data
+      - "${ATLAS_DATA:-linkatlas-data}:/data"
     read_only: true
     cap_drop: [ALL]
     security_opt:
