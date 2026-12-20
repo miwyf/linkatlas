@@ -77,11 +77,11 @@ docker compose logs --tail=30
 
 ### 离线部署、升级和备份
 
-从 1.6.20 起，管理员在「系统设置 → 数据库」可查看主库、写入日志和共享内存文件的大小及合计，每 30 秒刷新。合计不含备份文件。
+从 1.6.21 起，管理员在「系统设置 → 数据库」可查看主库、写入日志和共享内存文件的大小及合计，每 30 秒刷新。合计不含备份文件。
 
 以下在线命令按文件名 `compose.yaml` 编写。若继续使用原文件名，请在 `docker compose` 后加 `-f compose.latest.yaml`。镜像部署无需 `active`、`backups/` 或部署脚本。Compose 不会自动备份数据库。
 
-- 无法访问 GHCR 时，从 [GitHub Releases](https://github.com/miwyf/linkatlas/releases/latest) 下载同一版本的 `compose.image.yaml`、对应架构的镜像归档和 `SHA256SUMS`。用 `sha256sum --ignore-missing -c SHA256SUMS` 核对，然后执行 `docker load -i linkatlas-1.6.20-linux-amd64.tar.gz`（按下载版本替换版本号，ARM64 改为 `arm64`）。请使用 1.6.20 及以上版本的模板并先准备 `./data`。在 1Panel 使用本地镜像，关闭强制拉取；命令行使用 `docker compose -f compose.image.yaml up -d --pull never`。
+- 无法访问 GHCR 时，从 [GitHub Releases](https://github.com/miwyf/linkatlas/releases/latest) 下载同一版本的 `compose.image.yaml`、对应架构的镜像归档和 `SHA256SUMS`。用 `sha256sum --ignore-missing -c SHA256SUMS` 核对，然后执行 `docker load -i linkatlas-1.6.21-linux-amd64.tar.gz`（按下载版本替换版本号，ARM64 改为 `arm64`）。请使用 1.6.21 及以上版本的模板并先准备 `./data`。在 1Panel 使用本地镜像，关闭强制拉取；命令行使用 `docker compose -f compose.image.yaml up -d --pull never`。
 - 数据卷 `/data` 包含数据库、凭据加密密钥及证书。升级前停止容器并完整备份数据卷，保留原编排名。**不要执行 `down -v`**。已有脚本版用户应沿用原来的数据目录挂载，避免启动空库或两个实例共写数据库。
 - **在线升级** 使用 `latest` 时无需改版本号。备份后，在 1Panel 拉取最新镜像并重新部署编排，或依次执行 `docker compose pull` 和 `docker compose up -d`。仅重启容器不会拉取新镜像。
 - 自签名证书有效期一年。正式部署可停机后将受信任的证书和私钥写入卷内 `cert.pem` 和 `key.pem`，保留读取权限。仅在两者均不存在时自动生成。不要混淆 TLS 私钥和数据库凭据密钥 `key`。

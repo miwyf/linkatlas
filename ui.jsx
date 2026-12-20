@@ -5621,7 +5621,7 @@ function Account() {
           退出登录
         </button>
       </div>
-      <p>LinkAtlas 1.6.20　·　{offline ? "实时连接中断" : "实时连接正常"}</p>
+      <p>LinkAtlas 1.6.21　·　{offline ? "实时连接中断" : "实时连接正常"}</p>
     </>
   );
 }
@@ -5930,14 +5930,16 @@ function DatabaseSize() {
     };
   }, []);
   return (
-    <section aria-label="数据库大小">
+    <div role="group" aria-label="数据库大小">
       <h3>数据库大小　{size ? databaseBytes(size.total) : size === null ? "读取中…" : "读取失败"}</h3>
       {size && (
-        <p>
-          主库 {databaseBytes(size["atlas.db"])}　写入日志 {databaseBytes(size["atlas.db-wal"])}　共享内存 {databaseBytes(size["atlas.db-shm"])}
+        <p style={{ display: "flex", flexWrap: "wrap", gap: "2px 16px" }}>
+          <span>主库 {databaseBytes(size["atlas.db"])}</span>
+          <span>写入日志 {databaseBytes(size["atlas.db-wal"])}</span>
+          <span>共享内存 {databaseBytes(size["atlas.db-shm"])}</span>
         </p>
       )}
-    </section>
+    </div>
   );
 }
 

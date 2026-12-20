@@ -312,7 +312,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 				profiles = append(profiles, publicProfile(k, obj(v)))
 			}
 		}
-		respond(w, M{"session": s, "graph": g, "runtime": snapshot(), "profiles": profiles, "version": "1.6.20"})
+		respond(w, M{"session": s, "graph": g, "runtime": snapshot(), "profiles": profiles, "version": "1.6.21"})
 	case "daily":
 		respond(w, dayReport(get("graph"), int(n(x["index"])), int(n(x["days"])), now()))
 	case "events":
