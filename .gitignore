@@ -2,7 +2,8 @@ node_modules/
 web/app.js
 data/
 .env
-linkatlas
+/linkatlas
 *.db*
 *.pem
 *.exe
+__pycache__/

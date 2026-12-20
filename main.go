@@ -105,6 +105,8 @@ create table if not exists events(t integer,id text,msg text,ack integer default
 create index if not exists event_device on events(id,t);
 create table if not exists users(name text primary key,pw text,role text);`)
 	must(e)
+	_, e = db.Exec(keySchema)
+	must(e)
 	k, e := os.ReadFile(path + "/key")
 	if os.IsNotExist(e) {
 		k = make([]byte, 32)
@@ -290,14 +292,13 @@ func api(w http.ResponseWriter, r *http.Request) {
 				profiles = append(profiles, publicProfile(k, obj(v)))
 			}
 		}
-		respond(w, M{"session": s, "graph": g, "runtime": snapshot(), "profiles": profiles, "version": "1.6.18"})
+		respond(w, M{"session": s, "graph": g, "runtime": snapshot(), "profiles": profiles, "version": "1.6.19"})
 	case "daily":
 		respond(w, dayReport(get("graph"), int(n(x["index"])), int(n(x["days"])), now()))
 	case "events":
 		respond(w, query("select rowid as num,* from events order by rowid desc limit 400"))
 	case "wanHealth":
-		since := now() - 86400
-		respond(w, M{"trend": query("select max(t) as t,avg(ms) as ms,count(case when status='离线' or loss is not null then 1 end) as samples,sum(case when status!='离线' and loss<100 then 1 else 0 end) as passed from history where id=? and t>? group by cast(t/600 as integer) order by t", id, since)})
+		respond(w, M{"trend": wanTrend(id)})
 	case "history":
 		days := max(1, min(366, int(n(x["days"]))))
 		since := now() - int64(days)*86400
@@ -403,6 +404,8 @@ func api(w http.ResponseWriter, r *http.Request) {
 			event("system", "更新采集或通知模板 · "+id)
 			respond(w, true)
 			refresh()
+		case "keys", "createKey", "revokeKey":
+			manageKeys(w, op, x)
 		case "users":
 			respond(w, query("select name,role from users"))
 		case "user":
@@ -454,6 +457,9 @@ func main() {
 	sub, _ := fs.Sub(files, "web")
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(sub)))
+	mux.HandleFunc("/api/v1/", readAPI)
+	mux.HandleFunc("/api/v1/linkatlas-skill.zip", downloadSkill)
+	mux.HandleFunc("/api/v1/SKILL.md", downloadSkill)
 	mux.HandleFunc("/api/", api)
 	mux.HandleFunc("/install/claim", claim)
 	mux.HandleFunc("/install/", installer)
@@ -488,4 +494,9 @@ func main() {
 		mux.ServeHTTP(w, r)
 	}), ReadHeaderTimeout: 6 * time.Second, ReadTimeout: 25 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Fatal(server.ListenAndServeTLS(path+"/cert.pem", path+"/key.pem"))
+}
+
+func wanTrend(id string) A {
+	since := now() - 86400
+	return query("select max(t) as t,avg(ms) as ms,count(case when status='离线' or loss is not null then 1 end) as samples,sum(case when status!='离线' and loss<100 then 1 else 0 end) as passed from history where id=? and t>? group by cast(t/600 as integer) order by t", id, since)
 }

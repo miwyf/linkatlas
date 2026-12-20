@@ -1,6 +1,6 @@
 services:
   linkatlas:
-    image: ghcr.io/miwyf/linkatlas:1.6.18
+    image: ghcr.io/miwyf/linkatlas:1.6.19
     network_mode: host
     environment:
       LISTEN: "${ATLAS_BIND:?Set ATLAS_BIND to the server LAN address}:18443"

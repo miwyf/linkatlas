@@ -2197,7 +2197,7 @@ header nav button[aria-pressed="true"],
 }
 .settingTabs {
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -2220,8 +2220,8 @@ header nav button[aria-pressed="true"],
   header nav button span { display: none; }
   #tools > select { max-width: 25vw; }
 }
-@media (max-width: 360px) {
-  .settingTabs { grid-template-columns: 1fr 1fr; }
+@media (max-width: 405px) {
+  .settingTabs { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* Physical media share the same stroke and dash pattern with the legend. */
@@ -2648,3 +2648,26 @@ body.radar {
 @media (prefers-reduced-motion: reduce) {
   #view .ambience::before, #view .ambience::after, #view #stage article::before { animation: none; }
 }
+
+.apiKeys .actions { flex-wrap: wrap; }
+.apiKeys h3 { margin: 0 auto 0 0; }
+.apiKeys > h3 { margin-top: 24px; }
+.apiKeys :is(details, label:not(.check)) { margin-top: 16px; }
+.apiKeys a { color: var(--accent); font-weight: 600; padding: 4px 0; }
+.apiKeys .keyForm, .apiKeys pre {
+  background: var(--bg);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.apiKeys .keyForm { white-space: normal; }
+.apiKeys .keyForm label:first-child { margin-top: 0; }
+.apiKeys .keyForm textarea { font: 14px monospace; resize: vertical; }
+.keyScopes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.keyScopes .check { margin: 0; }
+.keyItem { padding: 15px 0; border-bottom: 1px solid var(--line); line-height: 1.7; overflow-wrap: anywhere; }
+.keyItem button { float: right; margin-left: 8px; }
+.keyItem code { color: var(--muted); }
+.keyItem > div { font-size: 13px; color: var(--accent); }

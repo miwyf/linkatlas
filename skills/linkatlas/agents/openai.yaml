@@ -1,0 +1,4 @@
+interface:
+  display_name: "LinkAtlas"
+  short_description: "Query network telemetry and manage LinkAtlas topology"
+  default_prompt: "Use $linkatlas to review my network health and summarize recent alerts."

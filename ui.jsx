@@ -5621,7 +5621,7 @@ function Account() {
           退出登录
         </button>
       </div>
-      <p>LinkAtlas 1.6.18　·　{offline ? "实时连接中断" : "实时连接正常"}</p>
+      <p>LinkAtlas 1.6.19　·　{offline ? "实时连接中断" : "实时连接正常"}</p>
     </>
   );
 }
@@ -5700,16 +5700,221 @@ function SettingForm({ name, label }) {
     </form>
   );
 }
+const permissions = {
+  read: "基础读取",
+  network: "网络明细",
+  refresh: "刷新采集",
+  ack: "确认告警",
+  edit: "编辑拓扑",
+  delete: "删除拓扑对象",
+  settings: "修改采集与保留设置",
+  notify: "发送测试通知",
+  wake: "唤醒已有设备",
+};
+function ApiKeys() {
+  const [keys, setKeys] = use(null),
+    [issued, setIssued] = use(null),
+    [pendingKey, setPendingKey] = use(false),
+    [creating, setCreating] = use(false);
+  const base = location.origin + "/api/v1/";
+  const reload = () => api("keys").then(setKeys);
+  useEffect(() => {
+    reload();
+  }, []);
+  async function copy(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast("已复制");
+    } catch {
+      toast("无法自动复制，请选中文本复制");
+    }
+  }
+  async function submit(e) {
+    e.preventDefault();
+    if (pendingKey) return;
+    const form = new FormData(e.currentTarget);
+    setPendingKey(true);
+    try {
+      const data = await api("createKey", {
+        name: form.get("name"),
+        scopes: form.getAll("scope"),
+      });
+      setIssued(data);
+      setCreating(false);
+      await reload();
+    } finally {
+      setPendingKey(false);
+    }
+  }
+  async function revoke(item) {
+    if (
+      !confirm(
+        "撤销「" + item.name + "」的密钥？使用它的客户端将立即失去访问权限。",
+      )
+    )
+      return;
+    await api("revokeKey", { id: item.id });
+    if (issued?.id === item.id) setIssued(null);
+    await reload();
+  }
+  return (
+    <div className="apiKeys">
+      <div className="actions">
+        <h3>API Key</h3>
+        {!creating && !issued && (
+          <button className="primary" onClick={() => setCreating(true)}>
+            ＋ 创建密钥
+          </button>
+        )}
+      </div>
+      <p>每个应用使用独立密钥。密钥持续可用，直到你手动撤销。</p>
+      {creating && (
+        <form className="keyForm" onSubmit={submit}>
+          <label>
+            应用名称
+            <input
+              autoFocus
+              required
+              name="name"
+              maxLength={64}
+              placeholder="例如 Codex 或 Home Assistant"
+            />
+          </label>
+          <b>授权范围</b>
+          <p>默认只读，可查看所有拓扑、监控和历史。按需勾选额外权限。</p>
+          <div className="keyScopes">
+            {Object.entries(permissions).map(([id, text]) => (
+              <label className="check" key={id}>
+                <input
+                  type="checkbox"
+                  disabled={id === "read"}
+                  defaultChecked={id === "read"}
+                  name="scope"
+                  value={id}
+                />
+                {text}
+              </label>
+            ))}
+          </div>
+          <p>
+            网络明细包含
+            IP、MAC、邻居、模板元数据和事件原文。删除权限允许移除设备、线路和空拓扑。缩短保留天数会清理历史。
+          </p>
+          <div className="actions">
+            <button className="primary" disabled={pendingKey}>
+              生成密钥
+            </button>
+            <button
+              type="button"
+              disabled={pendingKey}
+              onClick={() => setCreating(false)}
+            >
+              取消
+            </button>
+          </div>
+        </form>
+      )}
+      {issued && (
+        <div className="keyForm" role="status">
+          <b>请立即保存，完整密钥仅显示这一次</b>
+          <textarea
+            aria-label="新密钥"
+            rows={2}
+            readOnly
+            value={issued.key}
+            onFocus={(e) => e.target.select()}
+          />
+          <div className="actions">
+            <button className="primary" onClick={() => copy(issued.key)}>
+              复制密钥
+            </button>
+            <button onClick={() => setIssued(null)}>已保存，隐藏</button>
+          </div>
+        </div>
+      )}
+      {keys === null ? (
+        <small>正在读取…</small>
+      ) : keys.length === 0 && !creating ? (
+        <p>尚未创建密钥。</p>
+      ) : (
+        keys.map((item) => (
+          <div key={item.id} className="keyItem">
+            <button onClick={() => revoke(item)}>撤销</button>
+            <b>{item.name}</b> <code>{item.prefix}…</code>
+            <div>
+              {item.scopes
+                .split(",")
+                .map((k) => permissions[k])
+                .join(" · ")}
+            </div>
+            <small>
+              创建时间 {clock(item.created)}
+              <br />
+              最近使用 {item.last_used ? clock(item.last_used) : "尚未使用"}
+            </small>
+          </div>
+        ))
+      )}
+      <h3>接入 AI 与第三方应用</h3>
+      <p>
+        在 Codex、Claude Code 等客户端导入技能，或将下方 OpenAPI
+        地址交给支持接口导入的工具。密钥单独配置，下载文件不含密钥。
+      </p>
+      <div className="actions">
+        <a href="/api/v1/linkatlas-skill.zip" download>
+          下载技能包
+        </a>
+        <a href="/api/v1/SKILL.md" download>
+          SKILL.md
+        </a>
+        <a href="/api/v1/openapi.json" download="linkatlas-openapi.json">
+          OpenAPI JSON
+        </a>
+      </div>
+      <label>
+        OpenAPI 地址
+        <input
+          readOnly
+          value={base + "openapi.json"}
+          onFocus={(e) => e.target.select()}
+        />
+      </label>
+      <button onClick={() => copy(base + "openapi.json")}>复制导入地址</button>
+      <details>
+        <summary>安装与调用示例</summary>
+        <p>
+          解压后在解压目录运行以下命令。只装一个客户端可将 both 换成 codex 或
+          claude，安装器会跳过已有目录。
+        </p>
+        <pre>python linkatlas/scripts/install.py both</pre>
+        <p>
+          在客户端运行环境设置以下变量。自签名证书请另设
+          LINKATLAS_CA，指向已核对的证书文件。
+        </p>
+        <pre>
+          LINKATLAS_URL={location.origin}
+          {"\n"}LINKATLAS_API_KEY=你的密钥
+        </pre>
+        <p>使用 HTTPS，请求头使用 Bearer 认证。先查询授权范围。</p>
+        <pre>
+          GET {base}capabilities{"\n"}Authorization: Bearer &lt;API_KEY&gt;
+        </pre>
+      </details>
+    </div>
+  );
+}
 function Settings({ initial = "采集策略" }) {
   const [tab, select] = use(initial);
   return (
     <>
       <div className="settingTabs" role="group" aria-label="设置分类">
-        {["采集策略", "凭据与通知", "用户权限", "数据库"].map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => select(t)}>
-            {t}
-          </button>
-        ))}
+        {["采集策略", "凭据与通知", "用户权限", "数据库", "开放 API"].map(
+          (t) => (
+            <button key={t} aria-pressed={tab === t} onClick={() => select(t)}>
+              {t}
+            </button>
+          ),
+        )}
       </div>
       {tab === "采集策略" && (
         <>
@@ -5761,6 +5966,7 @@ function Settings({ initial = "采集策略" }) {
         </>
       )}
       {tab === "用户权限" && <Users />}
+      {tab === "开放 API" && <ApiKeys />}
       {tab === "数据库" && (
         <>
           <h3>历史数据</h3>
